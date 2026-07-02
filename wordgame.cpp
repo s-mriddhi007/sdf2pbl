@@ -2,10 +2,11 @@
 #include <vector>
 #include <string>
 #include <fstream>
+#include <cstdio>
 using namespace std;
-
 class WordQuest {
 private:
+    bool gameStarted;
     vector<string> words = {"dragon", "castle", "treasure", "sword", "wizard"};
     vector<string> hints = {
         "A mythical fire-breathing creature",
@@ -25,10 +26,12 @@ public:
     WordQuest() {
         score = 0;
         level = 0;
+        gameStarted = false;
+
     }
 
     void displayMenu() {
-        cout << "\n===== WORD QUEST =====\n";
+        cout << "\033[33;45m\n=^..^= WORD QUEST =^..^=\033[0m\n";
         cout << "1. Start New Game\n";
         cout << "2. Resume Game\n";
         cout << "3. Show High Score\n";
@@ -39,7 +42,37 @@ public:
     void startNewGame() {
         score = 0;
         level = 0;
+        gameStarted = true; 
         playGame();
+    }
+
+    void saveGame() {
+    ofstream file("savegame.txt");
+
+    file << score << endl;
+    file << level << endl;
+    file << attempts << endl;
+    file << guessedWord << endl;
+
+    file.close();
+    }
+
+    void resumeGame() 
+    {
+    ifstream file("savegame.txt");
+    if (!file.is_open()) {
+        cout << "\033[31mNo saved game found.\033[0m\n";
+        return;
+    }
+
+    file>>score;
+    file>>level;
+    file>>attempts;
+    file>>guessedWord;
+
+    file.close();
+
+    playGame();
     }
 
     void playGame() {
@@ -52,13 +85,18 @@ public:
             cout << "Hint: " << hints[level] << endl;
 
             while (attempts > 0 && guessedWord != currentWord) {
-                cout << "\nWord: " << guessedWord;
-                cout << "\nAttempts left: " << attempts;
-                cout << "\nScore: " << score;
+                cout<< "\nWord: " <<guessedWord;
+                cout<< "\nAttempts left: " <<attempts;
+                cout<< "\nScore: " <<score;
 
-                char guess;
+                string input;
                 cout << "\nEnter a letter: ";
-                cin >> guess;
+                cin >> input;
+                if (input.length() != 1 || !isalpha(input[0])) {
+                    cout << "\033[31mInvalid input! Please enter a single letter. >_< \033[0m\n";
+                    continue;
+                }
+                char guess = tolower(input[0]);
 
                 bool found = false;
 
@@ -70,27 +108,32 @@ public:
                 }
 
                 if (found) {
-                    cout << "Correct!\n";
+                    cout << "\033[32m Correct :) \033[0m\n";
                     score += 10;
                 } else {
-                    cout << "Wrong!\n";
+                    cout << "\033[31m Wrong :( \033[0m\n";
                     attempts--;
                     score -= 2;
                 }
+                saveGame();
             }
 
             if (guessedWord == currentWord) {
                 cout << "\nYou guessed the word: " << currentWord << endl;
-                cout << "Level Complete!\n";
+                cout << "\033[32mLevel Complete!! ^_^ \033[0m \n";
                 level++;
+                guessedWord = "";
+                saveGame();
             } else {
-                cout << "\nGame Over! The word was: " << currentWord << endl;
+                cout << "\n\033[31m Game Over!! x_x \nThe word was: " << currentWord <<"\033[0m"<<endl;
                 break;
             }
         }
-
-        cout << "\nFinal Score: " << score << endl;
+        cout<<"\n";
+        cout << "\033[33mFinal Score: " << score <<" \033[0m\n"<<endl;
         saveHighScore();
+        remove("savegame.txt");
+        gameStarted = false;
     }
 
     void saveHighScore() {
@@ -99,7 +142,8 @@ public:
             ofstream file("highscore.txt");
             file << score;
             file.close();
-            cout << "New High Score!\n";
+            cout << "\033[1;33m New High Score!!! \033[0m\n ";
+
         }
     }
 
@@ -114,7 +158,9 @@ public:
     }
 
     void showHighScore() {
-        cout << "\nHigh Score: " << loadHighScore() << endl;
+        
+        cout << "\n \033[1;33m High Score: " << loadHighScore() <<" \033[0m\n"<< endl;
+        
     }
 };
 
@@ -131,17 +177,17 @@ int main() {
                 game.startNewGame();
                 break;
             case 2:
-                cout << "Resume not implemented separately (continues current state).\n";
-                game.playGame();
+                cout << "\033[33mResuming game...\033[0m\n";
+                game.resumeGame();
                 break;
             case 3:
                 game.showHighScore();
                 break;
             case 4:
-                cout << "Exiting game...\n";
+                cout << "\033[33mExiting game...\033[0m\n";
                 return 0;
             default:
-                cout << "Invalid choice!\n";
+                cout << "\033[31mInvalid choice! Try again!\033[0m\n";
         }
     }
 
